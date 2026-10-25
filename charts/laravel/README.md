@@ -65,6 +65,13 @@ The chart deploys up to five components, each independently enabled:
 | `fpm.migrations.enabled` | Run database migrations before deploy | `true` |
 | `fpm.migrations.image.component` | Image component tag for migrations | `cli` |
 | `fpm.image.component` | Image component tag for FPM | `fpm` |
+| `fpm.podDisruptionBudget.enabled` | Create a PodDisruptionBudget (limits voluntary disruptions such as node drains) | `false` |
+| `fpm.podDisruptionBudget.minAvailable` | PDB minAvailable (takes precedence over maxUnavailable) | `~` |
+| `fpm.podDisruptionBudget.maxUnavailable` | PDB maxUnavailable | `1` |
+| `fpm.deployment.topologySpread.enabled` | Spread replicas across nodes (topologySpreadConstraints) | `false` |
+| `fpm.deployment.topologySpread.maxSkew` | Max replica difference between topology domains | `1` |
+| `fpm.deployment.topologySpread.topologyKey` | Topology domain label | `kubernetes.io/hostname` |
+| `fpm.deployment.topologySpread.whenUnsatisfiable` | `ScheduleAnyway` (soft) or `DoNotSchedule` (hard) | `ScheduleAnyway` |
 
 ### Web Server
 
@@ -78,6 +85,13 @@ The chart deploys up to five components, each independently enabled:
 | `web-server.autoscaling.enabled` | Enable HPA | `true` |
 | `web-server.deployment.resources` | CPU/memory requests and limits | `100m/128Mi` |
 | `web-server.deployment.env` | Environment variables (e.g., FPM_HOST) | `[]` |
+| `web-server.podDisruptionBudget.enabled` | Create a PodDisruptionBudget (limits voluntary disruptions such as node drains) | `false` |
+| `web-server.podDisruptionBudget.minAvailable` | PDB minAvailable (takes precedence over maxUnavailable) | `~` |
+| `web-server.podDisruptionBudget.maxUnavailable` | PDB maxUnavailable | `1` |
+| `web-server.deployment.topologySpread.enabled` | Spread replicas across nodes (topologySpreadConstraints) | `false` |
+| `web-server.deployment.topologySpread.maxSkew` | Max replica difference between topology domains | `1` |
+| `web-server.deployment.topologySpread.topologyKey` | Topology domain label | `kubernetes.io/hostname` |
+| `web-server.deployment.topologySpread.whenUnsatisfiable` | `ScheduleAnyway` (soft) or `DoNotSchedule` (hard) | `ScheduleAnyway` |
 
 ### Cron
 

@@ -28,6 +28,13 @@ autoscaling:
   targetCPUUtilizationPercentage: 80
   # targetMemoryUtilizationPercentage: 80
 
+# Limits voluntary disruptions (node drains, cluster upgrades). Set either
+# minAvailable or maxUnavailable (defaults to maxUnavailable: 1).
+podDisruptionBudget:
+  enabled: false
+  minAvailable: ~
+  maxUnavailable: 1
+
 Release:
   Name: ''
 
@@ -45,6 +52,12 @@ deployment:
   nodeSelector: {}
   tolerations: []
   affinity: {}
+  # Spread replicas across nodes so a single node drain/failure can't take them all.
+  topologySpread:
+    enabled: false
+    maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: ScheduleAnyway
   env: {}
 
 image:

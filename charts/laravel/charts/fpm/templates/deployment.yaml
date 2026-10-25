@@ -99,6 +99,15 @@ spec:
       affinity:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+      {{- if (.Values.deployment.topologySpread).enabled }}
+      topologySpreadConstraints:
+        - maxSkew: {{ .Values.deployment.topologySpread.maxSkew | default 1 }}
+          topologyKey: {{ .Values.deployment.topologySpread.topologyKey | default "kubernetes.io/hostname" }}
+          whenUnsatisfiable: {{ .Values.deployment.topologySpread.whenUnsatisfiable | default "ScheduleAnyway" }}
+          labelSelector:
+            matchLabels:
+              {{- include "fpm.selectorLabels" . | nindent 14 }}
+      {{- end }}
       {{- with .Values.deployment.tolerations }}
       tolerations:
         {{- toYaml . | nindent 8 }}
