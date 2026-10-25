@@ -96,6 +96,46 @@ alloy:
     secret:
       username: ~
       password: ~
+# In-cluster NFS server (kubernetes-sigs nfs-server-provisioner) values,
+# passed verbatim to the chart. Used only when apps.nfsServer.enabled.
+# StorageClass fields are immutable: when adopting an existing install, match
+# its current mountOptions/reclaimPolicy or the sync will fail.
+#
+# KNOWN ISSUE (all upstream versions up to 1.8.0 / image v4.0.8): the provisioner
+# starts rpcbind, rpc.statd and dbus BEFORE lowering RLIMIT_NOFILE. On nodes whose
+# containerd hands out nofile=1073741816 (DOKS 1.34, Debian 13) rpc.statd sizes
+# its tables from that limit and the pod is OOM-killed within seconds. The chart
+# can't override the container command, so the StatefulSet needs this live patch:
+#   kubectl -n <ns> patch sts <release>-nfs-server-provisioner --type=json -p='[{"op":"add",
+#     "path":"/spec/template/spec/containers/0/command",
+#     "value":["sh","-c","ulimit -n 1048576 && exec /nfs-provisioner \"$@\"","--"]}]'
+# ArgoCD/Helm apply never remove a field they don't render, so the patch survives
+# syncs and upgrades, but NOT a delete/recreate of the StatefulSet.
+nfsServer:
+  persistence:
+    enabled: true
+    storageClass: do-block-storage
+    accessMode: ReadWriteOnce
+    size: 20Gi
+  storageClass:
+    name: nfs
+    allowVolumeExpansion: true
+    reclaimPolicy: Delete
+    mountOptions:
+      - vers=4.1
+      - retrans=2
+      - timeo=30
+  # Without requests the pod is BestEffort: first to be evicted/OOM-killed,
+  # and every RWX volume in the cluster depends on it.
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+  priorityClass:
+    create: true
+    value: 1000000
 apps:
   suffix: dev
   destination:
@@ -127,5 +167,13 @@ apps:
     enabled: false
   metricsServer:
     version: 3.13.0
+  # Opt-in: in-cluster NFS for RWX volumes (StorageClass "nfs"). See `nfsServer`.
+  # releaseName "nfs-server" + namespace "default" match the legacy manual
+  # `helm install nfs-server stable/nfs-server-provisioner`, so ArgoCD adopts it in place.
+  nfsServer:
+    enabled: false
+    version: 1.8.0
+    releaseName: nfs-server
+    namespace: default
 
 # HTML index page is now generated on the GitHub Pages landing page

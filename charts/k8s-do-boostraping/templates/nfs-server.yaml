@@ -1,0 +1,36 @@
+{{- if .Values.apps.nfsServer.enabled }}
+{{- /*
+In-cluster NFS (ganesha) that backs the "nfs" RWX StorageClass.
+Stateful and critical: every PV it provisions points at its Service ClusterIP,
+so this app intentionally has no resources-finalizer (deleting the Application
+must not delete the StatefulSet) and no automated prune.
+*/}}
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: nfs-server-{{ .Values.apps.suffix }}
+  namespace: argocd
+spec:
+  {{ if .Values.apps.project }}
+  project: {{ .Values.apps.project }}
+  {{ else }}
+  project: infra-{{ .Values.apps.suffix }}
+  {{ end }}
+  source:
+    repoURL: https://kubernetes-sigs.github.io/nfs-ganesha-server-and-external-provisioner/
+    chart: nfs-server-provisioner
+    targetRevision: {{ .Values.apps.nfsServer.version }}
+    helm:
+      releaseName: {{ .Values.apps.nfsServer.releaseName }}
+      values: |
+        {{- toYaml .Values.nfsServer | nindent 8 }}
+  destination:
+    namespace: {{ .Values.apps.nfsServer.namespace }}
+    name: {{ .Values.apps.destination.name }}
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+    automated:
+      prune: false
+      selfHeal: true
+{{- end }}
