@@ -45,9 +45,12 @@ spec:
       envoyPDB:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+      {{- $svcType := $gw.serviceType | default "LoadBalancer" }}
       envoyService:
-        type: LoadBalancer
+        type: {{ $svcType }}
+        {{- if eq $svcType "LoadBalancer" }}
         externalTrafficPolicy: {{ $lb.externalTrafficPolicy | default "Cluster" }}
+        {{- end }}
         annotations:
           {{- if $lb.name }}
           service.beta.kubernetes.io/do-loadbalancer-name: {{ $lb.name | quote }}

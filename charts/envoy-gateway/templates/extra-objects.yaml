@@ -15,7 +15,10 @@ rendered with tpl so they can reference .Release / .Values.
 {{- $_ := set $ann "argocd.argoproj.io/sync-options" "SkipDryRunOnMissingResource=true" }}
 {{- end }}
 {{- if not (hasKey $ann "argocd.argoproj.io/sync-wave") }}
-{{- $_ := set $ann "argocd.argoproj.io/sync-wave" "8" }}
+{{- /* ReferenceGrants must exist before the Gateway (wave 6) is health-checked,
+       otherwise listeners using cross-namespace certificates stay invalid and
+       Argo CD stops the sync. Everything else goes after the Gateway. */}}
+{{- $_ := set $ann "argocd.argoproj.io/sync-wave" (ternary "4" "8" (eq (toString $obj.kind) "ReferenceGrant")) }}
 {{- end }}
 {{- $_ := set $meta "annotations" $ann }}
 {{- $_ := set $obj "metadata" $meta }}
