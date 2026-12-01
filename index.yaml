@@ -426,6 +426,16 @@ entries:
   do-boostraping:
   - apiVersion: v2
     appVersion: "1.0"
+    created: "2026-12-01T23:01:57.126838693Z"
+    description: Applications
+    digest: 5e4ddaad3b308f43acc4e03afdfad1cc2966d4d84e17b707882c6192aad9e4a6
+    name: do-boostraping
+    type: application
+    urls:
+    - https://github.com/moreirodamian/helm-charts/releases/download/do-boostraping-1.7.0/do-boostraping-1.7.0.tgz
+    version: 1.7.0
+  - apiVersion: v2
+    appVersion: "1.0"
     created: "2026-10-25T18:04:57.217069268Z"
     description: Applications
     digest: 84ff578af4bc55a1bc13eaf8b152fe08de7c66e09acbbec4ac3c68a557d84e6a
@@ -1003,7 +1013,33 @@ entries:
     urls:
     - https://github.com/moreirodamian/helm-charts/releases/download/eks-boostraping-0.0.1/eks-boostraping-0.0.1.tgz
     version: 0.0.1
+  envoy-gateway:
+  - apiVersion: v2
+    appVersion: v1.10.0
+    created: "2026-12-01T23:01:57.16535244Z"
+    dependencies:
+    - name: gateway-helm
+      repository: oci://docker.io/envoyproxy
+      version: 1.10.0
+    description: Envoy Gateway (Gateway API ingress) with vendored CRDs, Gateways,
+      DO load balancers, cert-manager certificates and global traffic policies
+    digest: be68744f430725081ad02639b830ff8973f9cbdb88575e8b73c146b6dfec3143
+    name: envoy-gateway
+    type: application
+    urls:
+    - https://github.com/moreirodamian/helm-charts/releases/download/envoy-gateway-1.0.0/envoy-gateway-1.0.0.tgz
+    version: 1.0.0
   generic-app:
+  - apiVersion: v2
+    created: "2026-12-01T23:01:57.166094149Z"
+    description: A versatile Helm chart for deploying applications on Kubernetes with
+      support for Argo Rollouts, standard Deployments, CronJobs, and migrations.
+    digest: 2f322b36c9a4217ce516912fd4d70dc1368f7e5e8133fb29444bd6ef55546921
+    name: generic-app
+    type: application
+    urls:
+    - https://github.com/moreirodamian/helm-charts/releases/download/generic-app-2.6.0/generic-app-2.6.0.tgz
+    version: 2.6.0
   - apiVersion: v2
     created: "2026-07-27T02:27:19.836208782Z"
     description: A versatile Helm chart for deploying applications on Kubernetes with
@@ -3238,4 +3274,4 @@ entries:
     urls:
     - https://github.com/moreirodamian/helm-charts/releases/download/sealed-secrets-2.8.2/sealed-secrets-2.8.2.tgz
     version: 2.8.2
-generated: "2026-10-25T18:04:57.21620432Z"
+generated: "2026-12-01T23:01:57.125996746Z"
