@@ -1,0 +1,157 @@
+{{- if .Values.gatewayClass.create }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: {{ .Values.gatewayClass.name }}
+  labels:
+    {{- include "envoy-gateway.labels" . | nindent 4 }}
+  annotations:
+    {{- include "envoy-gateway.crAnnotations" "5" | nindent 4 }}
+spec:
+  controllerName: {{ index .Values "gateway-helm" "config" "envoyGateway" "gateway" "controllerName" }}
+{{- end }}
+
+{{- range $name, $gw := .Values.gateways }}
+{{- if ne (toString $gw.enabled) "false" }}
+{{- $lb := $gw.loadBalancer | default dict }}
+---
+# Data plane for Gateway "{{ $name }}": Envoy Deployment + LoadBalancer Service.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: {{ $name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "envoy-gateway.labels" $ | nindent 4 }}
+  annotations:
+    {{- include "envoy-gateway.crAnnotations" "5" | nindent 4 }}
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyDeployment:
+        replicas: {{ $gw.replicas | default 2 }}
+        {{- with $gw.resources }}
+        container:
+          resources:
+            {{- toYaml . | nindent 12 }}
+        {{- end }}
+        {{- with $gw.pod }}
+        pod:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
+      {{- with $gw.pdb }}
+      envoyPDB:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      envoyService:
+        type: LoadBalancer
+        externalTrafficPolicy: {{ $lb.externalTrafficPolicy | default "Cluster" }}
+        annotations:
+          {{- if $lb.name }}
+          service.beta.kubernetes.io/do-loadbalancer-name: {{ $lb.name | quote }}
+          {{- end }}
+          {{- if $lb.hostname }}
+          service.beta.kubernetes.io/do-loadbalancer-hostname: {{ $lb.hostname | quote }}
+          {{- end }}
+          {{- if $lb.type }}
+          service.beta.kubernetes.io/do-loadbalancer-type: {{ $lb.type | quote }}
+          {{- end }}
+          {{- if $lb.id }}
+          # Adopt an existing DigitalOcean load balancer (keeps its public IP).
+          kubernetes.digitalocean.com/load-balancer-id: {{ $lb.id | quote }}
+          {{- end }}
+          {{- range $k, $v := $lb.annotations }}
+          {{ $k }}: {{ $v | quote }}
+          {{- end }}
+  {{- with $gw.envoyProxySpec }}
+  {{- toYaml . | nindent 2 }}
+  {{- end }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: {{ $name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "envoy-gateway.labels" $ | nindent 4 }}
+  annotations:
+    {{- include "envoy-gateway.crAnnotations" "6" | nindent 4 }}
+    {{- range $k, $v := $gw.annotations }}
+    {{ $k }}: {{ $v | quote }}
+    {{- end }}
+spec:
+  gatewayClassName: {{ $.Values.gatewayClass.name }}
+  infrastructure:
+    parametersRef:
+      group: gateway.envoyproxy.io
+      kind: EnvoyProxy
+      name: {{ $name }}
+  listeners:
+    {{- required (printf "gateways.%s.listeners is required" $name) $gw.listeners | toYaml | nindent 4 }}
+
+{{- with $gw.clientTrafficPolicy }}
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: {{ $name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "envoy-gateway.labels" $ | nindent 4 }}
+  annotations:
+    {{- include "envoy-gateway.crAnnotations" "7" | nindent 4 }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: {{ $name }}
+  {{- toYaml . | nindent 2 }}
+{{- end }}
+
+{{- with $gw.backendTrafficPolicy }}
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: {{ $name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "envoy-gateway.labels" $ | nindent 4 }}
+  annotations:
+    {{- include "envoy-gateway.crAnnotations" "7" | nindent 4 }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: {{ $name }}
+  {{- toYaml . | nindent 2 }}
+{{- end }}
+
+{{- if $gw.httpsRedirect }}
+---
+# Redirects plain HTTP to HTTPS for every host on the "http" listener. More
+# specific routes (e.g. cert-manager HTTP-01 challenges) still take precedence.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ $name }}-https-redirect
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "envoy-gateway.labels" $ | nindent 4 }}
+  annotations:
+    {{- include "envoy-gateway.crAnnotations" "7" | nindent 4 }}
+spec:
+  parentRefs:
+    - name: {{ $name }}
+      sectionName: {{ $gw.httpsRedirect.sectionName | default "http" }}
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            statusCode: 301
+{{- end }}
+{{- end }}
+{{- end }}

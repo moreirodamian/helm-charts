@@ -1,0 +1,24 @@
+{{- /*
+Free-form manifests: TCPRoute/UDPRoute for L4 listeners, ReferenceGrants for
+certificates living in other namespaces, extra policies, etc. Strings are
+rendered with tpl so they can reference .Release / .Values.
+*/ -}}
+{{- range .Values.extraObjects }}
+---
+{{- if typeIs "string" . }}
+{{ tpl . $ }}
+{{- else }}
+{{- $obj := deepCopy . }}
+{{- $meta := $obj.metadata | default dict }}
+{{- $ann := $meta.annotations | default dict }}
+{{- if not (hasKey $ann "argocd.argoproj.io/sync-options") }}
+{{- $_ := set $ann "argocd.argoproj.io/sync-options" "SkipDryRunOnMissingResource=true" }}
+{{- end }}
+{{- if not (hasKey $ann "argocd.argoproj.io/sync-wave") }}
+{{- $_ := set $ann "argocd.argoproj.io/sync-wave" "8" }}
+{{- end }}
+{{- $_ := set $meta "annotations" $ann }}
+{{- $_ := set $obj "metadata" $meta }}
+{{ toYaml $obj }}
+{{- end }}
+{{- end }}

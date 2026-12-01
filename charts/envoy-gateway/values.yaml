@@ -1,0 +1,88 @@
+# Envoy Gateway controller (upstream chart oci://docker.io/envoyproxy/gateway-helm).
+# CRDs are NOT installed by the upstream chart: they are vendored in this chart
+# (see `crds` below and hack/vendor-crds.sh) so they can carry the DOKS/Argo CD
+# annotations they need.
+gateway-helm:
+  crds:
+    enabled: false
+  deployment:
+    replicas: 1
+    envoyGateway:
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          memory: 512Mi
+  config:
+    envoyGateway:
+      gateway:
+        controllerName: gateway.envoyproxy.io/gatewayclass-controller
+      provider:
+        type: Kubernetes
+      logging:
+        level:
+          default: info
+
+crds:
+  # Gateway API CRDs (experimental channel: adds TCPRoute/UDPRoute/TLSRoute v1,
+  # ListenerSet, BackendTLSPolicy). Disable if the cluster already has a
+  # compatible bundle managed by someone else.
+  gatewayAPI:
+    enabled: true
+  # Envoy Gateway's own CRDs (EnvoyProxy, ClientTrafficPolicy, BackendTrafficPolicy, ...).
+  envoyGateway:
+    enabled: true
+
+gatewayClass:
+  create: true
+  name: envoy
+
+# One entry per Gateway. Each Gateway gets its own EnvoyProxy (Envoy Deployment
+# + LoadBalancer Service), so each one is a separate DigitalOcean LB.
+#
+# gateways:
+#   public:
+#     replicas: 2
+#     resources:
+#       requests: {cpu: 100m, memory: 128Mi}
+#       limits: {memory: 512Mi}
+#     pdb:
+#       minAvailable: 1
+#     pod: {}                       # EnvoyProxy kubernetes.envoyDeployment.pod (affinity, tolerations, ...)
+#     loadBalancer:
+#       name: my-cluster-gw.example.com      # DO LB name
+#       hostname: my-cluster-gw.example.com  # DO LB hostname (PROXY protocol / hairpin)
+#       type: REGIONAL
+#       id: ""                      # adopt an existing DO LB by id (keeps its IP)
+#       externalTrafficPolicy: Cluster
+#       annotations: {}
+#     listeners:                    # raw Gateway API listeners
+#       - name: http
+#         port: 80
+#         protocol: HTTP
+#         allowedRoutes: {namespaces: {from: All}}
+#       - name: https
+#         port: 443
+#         protocol: HTTPS
+#         tls:
+#           mode: Terminate
+#           certificateRefs: [{name: wildcard-example-com}]
+#         allowedRoutes: {namespaces: {from: All}}
+#     httpsRedirect: false          # or {sectionName: http}: 301 everything on that listener to https
+#     clientTrafficPolicy: {}       # ClientTrafficPolicy spec (without targetRefs)
+#     backendTrafficPolicy: {}      # BackendTrafficPolicy spec (without targetRefs)
+#     envoyProxySpec: {}            # extra EnvoyProxy spec fields (telemetry, logging, ...)
+gateways: {}
+
+# cert-manager Certificates issued into the release namespace, to be referenced
+# by the Gateway listeners.
+#
+# certificates:
+#   - name: wildcard-example-com
+#     dnsNames: ["*.example.com"]
+#     issuerRef: {kind: ClusterIssuer, name: cloudflare-dns}
+certificates: []
+
+# Raw manifests (maps or tpl strings): TCPRoute/UDPRoute, ReferenceGrants, ...
+extraObjects: []

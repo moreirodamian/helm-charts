@@ -1,0 +1,52 @@
+{{- /*
+Gateway API HTTPRoute(s). By default the hosts and paths are taken from
+.Values.ingress.hosts, so an app already exposed through an Ingress only needs
+`httpRoute.enabled: true` + `httpRoute.parentRefs`. Both objects can coexist,
+which allows moving traffic from the Ingress controller to the Gateway with a
+DNS change and no downtime. One HTTPRoute is rendered per host.
+*/ -}}
+{{- if .Values.httpRoute.enabled }}
+{{- $svcName := .Values.name -}}
+{{- $svcPort := .Values.service.port -}}
+{{- $hosts := .Values.httpRoute.hosts | default .Values.ingress.hosts -}}
+{{- $multi := gt (len $hosts) 1 -}}
+{{- range $i, $h := $hosts }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ include "name" $ }}{{ if $multi }}-{{ $i }}{{ end }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "common-labels" $ | nindent 4 }}
+  {{- with $.Values.httpRoute.annotations }}
+  annotations:
+    {{- range $k, $v := . }}
+    {{ $k }}: {{ $v | quote }}
+    {{- end }}
+  {{- end }}
+spec:
+  parentRefs:
+    {{- required "httpRoute.parentRefs is required when httpRoute.enabled" $.Values.httpRoute.parentRefs | toYaml | nindent 4 }}
+  hostnames:
+    - {{ $h.host | quote }}
+  rules:
+    {{- range $h.paths }}
+    - matches:
+        - path:
+            type: {{ if eq (toString .pathType) "Exact" }}Exact{{ else }}PathPrefix{{ end }}
+            value: {{ .path | default "/" | quote }}
+      {{- with $.Values.httpRoute.filters }}
+      filters:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      backendRefs:
+        - name: {{ .service | default $svcName }}
+          port: {{ .port | default $svcPort }}
+      {{- with $.Values.httpRoute.timeouts }}
+      timeouts:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    {{- end }}
+{{- end }}
+{{- end }}

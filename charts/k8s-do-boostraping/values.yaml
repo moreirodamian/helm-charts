@@ -165,6 +165,12 @@ apps:
     enabled: true
   sealedSecrets:
     enabled: false
+  # Opt-in: Envoy Gateway (Gateway API), the replacement for ingress-nginx.
+  # Configure Gateways/LBs/certificates in `envoyGateway.values`.
+  envoyGateway:
+    enabled: false
+    version: 1.0.0
+    autoSync: false
   metricsServer:
     version: 3.13.0
   # Opt-in: in-cluster NFS for RWX volumes (StorageClass "nfs"). See `nfsServer`.
@@ -177,3 +183,7 @@ apps:
     namespace: default
 
 # HTML index page is now generated on the GitHub Pages landing page
+
+# Values passed to the envoy-gateway chart when apps.envoyGateway.enabled.
+envoyGateway:
+  values: {}

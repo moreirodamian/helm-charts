@@ -280,6 +280,11 @@ add_helm_repos() {
             local repo_url
             repo_url=$(yq ".dependencies[$i].repository // \"\"" "$chart_yaml")
 
+            # OCI registries are not "helm repo add"-able; they are pulled directly.
+            if [[ "$repo_url" == oci://* ]]; then
+                continue
+            fi
+
             if [[ -n "$repo_url" ]] && [[ ! " $added_repos " =~ " $repo_url " ]]; then
                 local alias="repo-${counter}"
                 info "Adding repo $alias -> $repo_url"
@@ -340,6 +345,14 @@ resolve_dependencies() {
             local url="https://github.com/$CR_OWNER/$CR_GIT_REPO/releases/download/${dep_name}-${resolved}/${dep_name}-${resolved}.tgz"
             info "  $dep_name: download release ($resolved)"
             curl -sSL -o "$CHARTS_DIR/$chart_dir/charts/${dep_name}-${resolved}.tgz" "$url"
+            continue
+        fi
+
+        # External dependency from an OCI registry – helm pull by reference
+        if [[ "$dep_repo" == oci://* ]]; then
+            info "  $dep_name: pull $dep_repo/$dep_name ($dep_version)"
+            helm pull "$dep_repo/$dep_name" --version "$dep_version" \
+                -d "$CHARTS_DIR/$chart_dir/charts/"
             continue
         fi
 

@@ -1,0 +1,12 @@
+{{- /*
+CRDs are rendered as regular templates (not from crds/) so Argo CD keeps them
+up to date on chart upgrades. The required annotations (Argo CD server-side
+apply / no prune / first sync wave, Helm keep, DOKS install-policy external)
+are added when vendoring them, see hack/vendor-crds.sh.
+*/ -}}
+{{- if .Values.crds.gatewayAPI.enabled }}
+{{ .Files.Get "files/crds/gateway-api.yaml" }}
+{{- end }}
+{{- if .Values.crds.envoyGateway.enabled }}
+{{ .Files.Get "files/crds/envoy-gateway.yaml" }}
+{{- end }}

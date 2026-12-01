@@ -1,0 +1,40 @@
+{{- if .Values.apps.envoyGateway.enabled }}
+# Envoy Gateway (Gateway API) — replacement for ingress-nginx. Gateways, LBs,
+# certificates and policies come from .Values.envoyGateway.values (see the
+# envoy-gateway chart). No auto-sync: CRD and LB changes are applied by hand.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: envoy-gateway-{{ .Values.apps.suffix }}
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  {{- if .Values.apps.project }}
+  project: {{ .Values.apps.project }}
+  {{- else }}
+  project: infra-{{ .Values.apps.suffix }}
+  {{- end }}
+  source:
+    repoURL: 'https://moreirodamian.github.io/helm-charts/'
+    targetRevision: {{ .Values.apps.envoyGateway.version | quote }}
+    chart: envoy-gateway
+    helm:
+      releaseName: envoy-gateway
+      {{- with .Values.envoyGateway.values }}
+      valuesObject:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+  destination:
+    namespace: envoy-gateway-system
+    name: {{ .Values.apps.destination.name }}
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+    {{- if .Values.apps.envoyGateway.autoSync }}
+    automated:
+      prune: false
+      selfHeal: true
+    {{- end }}
+{{- end }}

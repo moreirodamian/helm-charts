@@ -91,6 +91,20 @@ ingress:
   hosts: []
   tls: []
 
+# Gateway API HTTPRoute (e.g. Envoy Gateway). Hosts/paths default to
+# ingress.hosts, so it can run side by side with the Ingress during a migration.
+httpRoute:
+  enabled: false
+  # Gateway(s) to attach to, e.g. [{name: shared, namespace: envoy-gateway-system}]
+  parentRefs: []
+  # Same shape as ingress.hosts; empty = reuse ingress.hosts
+  hosts: []
+  annotations: {}
+  # Gateway API HTTPRoute filters applied to every rule
+  filters: []
+  # Gateway API HTTPRoute rule timeouts, e.g. {request: 600s}
+  timeouts: {}
+
 customServices: []
 customIngress: []
 

@@ -1,0 +1,10 @@
+apiVersion: v2
+name: envoy-gateway
+description: Envoy Gateway (Gateway API ingress) with vendored CRDs, Gateways, DO load balancers, cert-manager certificates and global traffic policies
+type: application
+version: 1.0.0
+appVersion: "v1.10.0"
+dependencies:
+  - name: gateway-helm
+    version: 1.10.0
+    repository: oci://docker.io/envoyproxy
