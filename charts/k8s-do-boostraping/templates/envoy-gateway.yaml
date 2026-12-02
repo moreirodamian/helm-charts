@@ -10,6 +10,10 @@ kind: Application
 metadata:
   name: envoy-gateway-{{ .Values.apps.suffix }}
   namespace: argocd
+  annotations:
+    # SSA sync + client-side diff reports the API server defaults of the
+    # Gateway API objects as drift (permanently OutOfSync).
+    argocd.argoproj.io/compare-options: ServerSideDiff=true
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
