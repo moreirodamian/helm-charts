@@ -1,7 +1,10 @@
 {{- if .Values.apps.envoyGateway.enabled }}
-# Envoy Gateway (Gateway API) — replacement for ingress-nginx. Gateways, LBs,
-# certificates and policies come from .Values.envoyGateway.values (see the
-# envoy-gateway chart). No auto-sync: CRD and LB changes are applied by hand.
+{{- $eg := .Values.apps.envoyGateway }}
+# Envoy Gateway (Gateway API) - replacement for ingress-nginx. Gateways, LBs,
+# certificates and policies come from a values file in a git repo
+# (apps.envoyGateway.valuesFile, Argo CD multi-source) and/or inline
+# .Values.envoyGateway.values. No auto-sync by default: CRD and LB changes
+# are applied by hand.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -15,16 +18,24 @@ spec:
   {{- else }}
   project: infra-{{ .Values.apps.suffix }}
   {{- end }}
+  {{- $helm := dict "releaseName" "envoy-gateway" }}
+  {{- with $eg.valuesFile }}
+  {{- $_ := set $helm "valueFiles" (list (printf "$values/%s" .path)) }}
+  {{- end }}
+  {{- with .Values.envoyGateway.values }}
+  {{- $_ := set $helm "valuesObject" . }}
+  {{- end }}
+  {{- $chartSource := dict "repoURL" "https://moreirodamian.github.io/helm-charts/" "chart" "envoy-gateway" "targetRevision" (toString $eg.version) "helm" $helm }}
+  {{- if $eg.valuesFile }}
+  sources:
+    - {{- toYaml $chartSource | nindent 6 }}
+    - repoURL: {{ $eg.valuesFile.repoURL }}
+      targetRevision: {{ $eg.valuesFile.targetRevision | default "main" }}
+      ref: values
+  {{- else }}
   source:
-    repoURL: 'https://moreirodamian.github.io/helm-charts/'
-    targetRevision: {{ .Values.apps.envoyGateway.version | quote }}
-    chart: envoy-gateway
-    helm:
-      releaseName: envoy-gateway
-      {{- with .Values.envoyGateway.values }}
-      valuesObject:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
+    {{- toYaml $chartSource | nindent 4 }}
+  {{- end }}
   destination:
     namespace: envoy-gateway-system
     name: {{ .Values.apps.destination.name }}
@@ -32,7 +43,7 @@ spec:
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true
-    {{- if .Values.apps.envoyGateway.autoSync }}
+    {{- if $eg.autoSync }}
     automated:
       prune: false
       selfHeal: true

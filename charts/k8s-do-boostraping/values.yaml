@@ -169,8 +169,14 @@ apps:
   # Configure Gateways/LBs/certificates in `envoyGateway.values`.
   envoyGateway:
     enabled: false
-    version: 1.0.0
+    version: 1.0.1
     autoSync: false
+    # Optional values file in a git repo (rendered as an Argo CD multi-source):
+    # valuesFile:
+    #   repoURL: https://github.com/org/repo.git
+    #   targetRevision: main
+    #   path: configuration/helm/envoy-gateway/values.yaml
+    valuesFile: {}
   metricsServer:
     version: 3.13.0
   # Opt-in: in-cluster NFS for RWX volumes (StorageClass "nfs"). See `nfsServer`.
