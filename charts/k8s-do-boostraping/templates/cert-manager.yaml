@@ -38,6 +38,16 @@ spec:
         - name: cert-manager-issuer.digitalocean.dns
           value: "false"
       {{- end }}
+      {{- if .Values.apps.certManager.gatewayAPI }}
+        # HTTP-01 through Gateway API (gatewayHTTPRoute solvers), needed once the
+        # cluster has no ingress-nginx to answer the challenges.
+        - name: cert-manager.config.apiVersion
+          value: controller.config.cert-manager.io/v1alpha1
+        - name: cert-manager.config.kind
+          value: ControllerConfiguration
+        - name: cert-manager.config.enableGatewayAPI
+          value: "true"
+      {{- end }}
       {{- if and .Values.apps.certManager.zerossl .Values.apps.certManager.zerossl.enabled .Values.apps.certManager.zerossl.eabKeyId .Values.apps.certManager.zerossl.eabHmacKeyEncrypted }}
         - name: cert-manager-issuer.zerossl.enabled
           value: "true"

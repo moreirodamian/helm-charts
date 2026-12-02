@@ -83,6 +83,7 @@ gateways: {}
 #   - name: wildcard-example-com
 #     dnsNames: ["*.example.com"]
 #     issuerRef: {kind: ClusterIssuer, name: cloudflare-dns}
+#     syncWave: "1"   # default; use > 6 for HTTP-01 (needs the Gateway first)
 certificates: []
 
 # Raw manifests (maps or tpl strings): TCPRoute/UDPRoute, ReferenceGrants, ...

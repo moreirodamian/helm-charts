@@ -8,7 +8,10 @@ metadata:
   labels:
     {{- include "envoy-gateway.labels" $ | nindent 4 }}
   annotations:
-    {{- include "envoy-gateway.crAnnotations" "1" | nindent 4 }}
+    {{- /* DNS-01 certificates go first (default wave 1) so listeners are valid
+           when the Gateway is created; HTTP-01 ones need the Gateway (wave 6)
+           to answer the challenge, so give them syncWave > 6. */}}
+    {{- include "envoy-gateway.crAnnotations" (toString (.syncWave | default "1")) | nindent 4 }}
 spec:
   secretName: {{ .secretName | default .name }}
   dnsNames:
