@@ -426,6 +426,16 @@ entries:
   do-boostraping:
   - apiVersion: v2
     appVersion: "1.0"
+    created: "2026-12-02T01:45:35.649625517Z"
+    description: Applications
+    digest: b4dcba1188f1a4b29ab3c9dc151c4d9ace6a7e5ef136c6bbeafef19722375441
+    name: do-boostraping
+    type: application
+    urls:
+    - https://github.com/moreirodamian/helm-charts/releases/download/do-boostraping-1.7.3/do-boostraping-1.7.3.tgz
+    version: 1.7.3
+  - apiVersion: v2
+    appVersion: "1.0"
     created: "2026-12-02T01:00:54.01577485Z"
     description: Applications
     digest: 01d2927a5efe69b2dbd162fa36106e70bfa4c840dc0017de01699f3d092cf1ce
@@ -1034,6 +1044,21 @@ entries:
     - https://github.com/moreirodamian/helm-charts/releases/download/eks-boostraping-0.0.1/eks-boostraping-0.0.1.tgz
     version: 0.0.1
   envoy-gateway:
+  - apiVersion: v2
+    appVersion: v1.10.0
+    created: "2026-12-02T01:45:35.683277463Z"
+    dependencies:
+    - name: gateway-helm
+      repository: oci://docker.io/envoyproxy
+      version: 1.10.0
+    description: Envoy Gateway (Gateway API ingress) with vendored CRDs, Gateways,
+      DO load balancers, cert-manager certificates and global traffic policies
+    digest: 0d3ce223a79649dd64a9377d8130e15c4f4bc11ca6ce26ce59c98e5943b66dda
+    name: envoy-gateway
+    type: application
+    urls:
+    - https://github.com/moreirodamian/helm-charts/releases/download/envoy-gateway-1.0.2/envoy-gateway-1.0.2.tgz
+    version: 1.0.2
   - apiVersion: v2
     appVersion: v1.10.0
     created: "2026-12-01T23:38:31.445055047Z"
@@ -3309,4 +3334,4 @@ entries:
     urls:
     - https://github.com/moreirodamian/helm-charts/releases/download/sealed-secrets-2.8.2/sealed-secrets-2.8.2.tgz
     version: 2.8.2
-generated: "2026-12-02T01:00:54.015093491Z"
+generated: "2026-12-02T01:45:35.64887439Z"
