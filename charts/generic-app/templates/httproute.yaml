@@ -2,14 +2,26 @@
 Gateway API HTTPRoute(s). By default the hosts and paths are taken from
 .Values.ingress.hosts, so an app already exposed through an Ingress only needs
 `httpRoute.enabled: true` + `httpRoute.parentRefs`. Both objects can coexist,
-which allows moving traffic from the Ingress controller to the Gateway with a
-DNS change and no downtime. One HTTPRoute is rendered per host.
+which allows moving traffic from the Ingress controller to the Gateway with no
+downtime. One HTTPRoute is rendered per host.
+
+With httpRoute.listenerSet.enabled the app also brings its own HTTPS listener
+(one per host) through a ListenerSet attached to the Gateway, and every route
+is attached to it in addition to httpRoute.parentRefs.
 */ -}}
 {{- if .Values.httpRoute.enabled }}
 {{- $svcName := .Values.name -}}
 {{- $svcPort := .Values.service.port -}}
 {{- $hosts := .Values.httpRoute.hosts | default .Values.ingress.hosts -}}
 {{- $multi := gt (len $hosts) 1 -}}
+{{- $ls := .Values.httpRoute.listenerSet | default dict -}}
+{{- $parentRefs := .Values.httpRoute.parentRefs | default list -}}
+{{- if $ls.enabled }}
+{{- $parentRefs = append $parentRefs (dict "group" "gateway.networking.k8s.io" "kind" "ListenerSet" "name" (include "name" .)) -}}
+{{- $lsHosts := list -}}
+{{- range $hosts }}{{ $lsHosts = append $lsHosts .host }}{{ end -}}
+{{- include "generic-app.listenerSet" (dict "root" . "name" (include "name" .) "hosts" $lsHosts "config" $ls "defaultSecret" (printf "%s-tls" (include "name" .))) }}
+{{- end }}
 {{- range $i, $h := $hosts }}
 ---
 apiVersion: gateway.networking.k8s.io/v1
@@ -27,7 +39,7 @@ metadata:
   {{- end }}
 spec:
   parentRefs:
-    {{- required "httpRoute.parentRefs is required when httpRoute.enabled" $.Values.httpRoute.parentRefs | toYaml | nindent 4 }}
+    {{- required "httpRoute.parentRefs or httpRoute.listenerSet.enabled is required when httpRoute.enabled" (default nil $parentRefs) | toYaml | nindent 4 }}
   hostnames:
     - {{ $h.host | quote }}
   rules:
@@ -45,6 +57,10 @@ spec:
           port: {{ .port | default $svcPort }}
       {{- with $.Values.httpRoute.timeouts }}
       timeouts:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $.Values.httpRoute.sessionPersistence }}
+      sessionPersistence:
         {{- toYaml . | nindent 8 }}
       {{- end }}
     {{- end }}

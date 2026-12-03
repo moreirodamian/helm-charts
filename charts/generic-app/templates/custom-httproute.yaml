@@ -1,0 +1,142 @@
+{{- /*
+customHttpRoutes: the Gateway API replacement for customIngress (routes with
+their own hosts, backends and per-path behaviour, e.g. a SPA served from a
+bucket). Each entry renders:
+  - an HTTPRoute <name>-<route> for its hosts,
+  - optionally a ListenerSet <name>-<route> (own HTTPS listener + certificate),
+  - optionally an Envoy Gateway Backend for an external host (TLS + SNI),
+  - one Envoy Gateway HTTPRouteFilter per proxied rule when the backend is
+    external (Host = backend host, like nginx's upstream-vhost) or the rule
+    rewrites its path with a regex.
+
+Rule shape (first match wins by Gateway API precedence, not by list order:
+Exact > RegularExpression > longest PathPrefix; keep regexes disjoint):
+  - path: {type: Exact|PathPrefix|RegularExpression, value: /x}   # default PathPrefix /
+    # one of:
+    redirect: {hostname, path: {type, replacePrefixMatch|replaceFullPath}, statusCode, scheme}
+    rewrite: {pattern: "^/(.*)$", substitution: "/frontend/\\1"}   # regex path rewrite
+    # (neither = proxy unchanged)
+    headers: {Cache-Control: no-cache}   # response headers set on this rule
+    timeouts: {request: 0s}
+*/ -}}
+{{- range $route := .Values.customHttpRoutes }}
+{{- $fullName := printf "%s-%s" (include "name" $) $route.name -}}
+{{- $backend := $route.backend | default dict -}}
+{{- $external := $backend.host -}}
+{{- $parentRefs := $route.parentRefs | default $.Values.httpRoute.parentRefs | default list -}}
+{{- $ls := $route.listenerSet | default dict -}}
+{{- $headers := $route.headers | default dict -}}
+{{- if $ls.enabled }}
+{{- $parentRefs = append $parentRefs (dict "group" "gateway.networking.k8s.io" "kind" "ListenerSet" "name" $fullName) -}}
+{{- include "generic-app.listenerSet" (dict "root" $ "name" $fullName "hosts" $route.hosts "config" $ls "defaultSecret" (printf "custom-%s" $route.name)) }}
+{{- end }}
+{{- if $external }}
+---
+# External backend for route {{ $route.name }}: {{ $external }}
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: Backend
+metadata:
+  name: {{ $fullName }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "common-labels" $ | nindent 4 }}
+spec:
+  endpoints:
+    - fqdn:
+        hostname: {{ $external | quote }}
+        port: {{ $backend.port | default 443 }}
+  {{- if ne (toString $backend.tls) "false" }}
+  tls:
+    sni: {{ $external | quote }}
+    wellKnownCACertificates: System
+  {{- end }}
+{{- end }}
+{{- range $i, $rule := $route.rules }}
+{{- if and (not $rule.redirect) (or $external $rule.rewrite) }}
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: HTTPRouteFilter
+metadata:
+  name: {{ $fullName }}-{{ $i }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "common-labels" $ | nindent 4 }}
+spec:
+  urlRewrite:
+    {{- if $external }}
+    hostname:
+      type: Backend
+    {{- end }}
+    {{- with $rule.rewrite }}
+    path:
+      type: ReplaceRegexMatch
+      replaceRegexMatch:
+        pattern: {{ .pattern | quote }}
+        substitution: {{ .substitution | quote }}
+    {{- end }}
+{{- end }}
+{{- end }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ $fullName }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "common-labels" $ | nindent 4 }}
+spec:
+  parentRefs:
+    {{- required (printf "customHttpRoutes[%s]: parentRefs (or httpRoute.parentRefs) or listenerSet.enabled is required" $route.name) (default nil $parentRefs) | toYaml | nindent 4 }}
+  hostnames:
+    {{- range $route.hosts }}
+    - {{ . | quote }}
+    {{- end }}
+  rules:
+    {{- range $i, $rule := $route.rules }}
+    {{- $p := $rule.path | default dict }}
+    {{- $ruleHeaders := merge (deepCopy ($rule.headers | default dict)) $headers }}
+    {{- $hasFilters := or $rule.redirect $external $rule.rewrite $ruleHeaders }}
+    - matches:
+        - path:
+            type: {{ $p.type | default "PathPrefix" }}
+            value: {{ $p.value | default "/" | quote }}
+      {{- if $hasFilters }}
+      filters:
+        {{- if $rule.redirect }}
+        - type: RequestRedirect
+          requestRedirect:
+            {{- toYaml $rule.redirect | nindent 12 }}
+        {{- else if or $external $rule.rewrite }}
+        - type: ExtensionRef
+          extensionRef:
+            group: gateway.envoyproxy.io
+            kind: HTTPRouteFilter
+            name: {{ $fullName }}-{{ $i }}
+        {{- end }}
+        {{- if $ruleHeaders }}
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            set:
+              {{- range $k := keys $ruleHeaders | sortAlpha }}
+              - name: {{ $k }}
+                value: {{ index $ruleHeaders $k | quote }}
+              {{- end }}
+        {{- end }}
+      {{- end }}
+      {{- if not $rule.redirect }}
+      backendRefs:
+        {{- if $external }}
+        - group: gateway.envoyproxy.io
+          kind: Backend
+          name: {{ $fullName }}
+        {{- else }}
+        - name: {{ $backend.service | default (include "name" $) }}
+          port: {{ $backend.port | default $.Values.service.port }}
+        {{- end }}
+      {{- end }}
+      {{- with ($rule.timeouts | default $route.timeouts) }}
+      timeouts:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    {{- end }}
+{{- end }}

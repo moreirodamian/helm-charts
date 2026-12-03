@@ -104,6 +104,48 @@ httpRoute:
   filters: []
   # Gateway API HTTPRoute rule timeouts, e.g. {request: 600s}
   timeouts: {}
+  # Gateway API rule sessionPersistence (sticky sessions), e.g.
+  # {type: Cookie, sessionName: route, absoluteTimeout: 48h}
+  sessionPersistence: {}
+  # Own HTTPS listener(s) for these hosts through a ListenerSet attached to the
+  # Gateway (needs Gateway spec.allowedListeners). The routes attach to it as
+  # well as to parentRefs (e.g. the Gateway's plain-HTTP listener).
+  listenerSet:
+    enabled: false
+    gateway:
+      name: shared
+      namespace: envoy-gateway-system
+    port: 443
+    # Secret with the certificate; default <name>-tls (what ingress.letsencrypt
+    # issued, so an existing certificate is reused).
+    tlsSecretName: ""
+    # cert-manager ClusterIssuer: when set, cert-manager issues/renews
+    # tlsSecretName from the ListenerSet. Leave empty while an Ingress still
+    # manages the same secret (two Certificates would fight over it).
+    clusterIssuer: ""
+    annotations: {}
+
+# Gateway API replacement for customIngress: routes with their own hosts,
+# backend and per-path rules (see templates/custom-httproute.yaml).
+# customHttpRoutes:
+#   - name: statics
+#     hosts: [app.example.com]
+#     parentRefs: []              # default httpRoute.parentRefs
+#     listenerSet: {enabled: true, tlsSecretName: custom-statics}
+#     backend:                    # default: this app's Service
+#       host: statics.example.com # external HTTPS host (Envoy Gateway Backend, SNI + Host)
+#       port: 443
+#     headers: {X-Robots-Tag: "noindex"}   # response headers on every rule
+#     timeouts: {}
+#     rules:
+#       - path: {type: PathPrefix, value: /assets/}
+#         redirect: {hostname: statics.example.com, path: {type: ReplacePrefixMatch, replacePrefixMatch: /frontend/assets/}, statusCode: 302}
+#       - path: {type: RegularExpression, value: "^/dashboard/.+"}
+#         rewrite: {pattern: "^/dashboard/(.*)$", substitution: "/dashboard/\\1.html"}
+#       - path: {type: Exact, value: /}
+#         rewrite: {pattern: "^/$", substitution: /frontend/index.html}
+#         headers: {Cache-Control: "no-cache, must-revalidate"}
+customHttpRoutes: []
 
 customServices: []
 customIngress: []

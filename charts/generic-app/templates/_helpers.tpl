@@ -132,3 +132,52 @@ app.kubernetes.io/name: {{ include "name" .root }}
 app.kubernetes.io/instance: {{ include "instance" .root }}
 app.kubernetes.io/component: {{ .workerName }}
 {{- end -}}
+
+{{/*
+ListenerSet with one HTTPS listener per host, attached to a Gateway that allows
+ListenerSets (Gateway spec.allowedListeners). Lets each app bring its own
+hostname and certificate, the way an Ingress did.
+Expects a dict: root, name, hosts (list of hostnames), config (listenerSet
+values: gateway, port, tlsSecretName, clusterIssuer, annotations),
+defaultSecret.
+*/}}
+{{- define "generic-app.listenerSet" -}}
+{{- $root := .root -}}
+{{- $cfg := .config -}}
+{{- $gw := $cfg.gateway | default dict -}}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: ListenerSet
+metadata:
+  name: {{ .name }}
+  namespace: {{ $root.Release.Namespace }}
+  labels:
+    {{- include "common-labels" $root | nindent 4 }}
+  {{- if or $cfg.clusterIssuer $cfg.annotations }}
+  annotations:
+    {{- with $cfg.clusterIssuer }}
+    cert-manager.io/cluster-issuer: {{ . | quote }}
+    {{- end }}
+    {{- range $k, $v := $cfg.annotations }}
+    {{ $k }}: {{ $v | quote }}
+    {{- end }}
+  {{- end }}
+spec:
+  parentRef:
+    name: {{ $gw.name | default "shared" }}
+    namespace: {{ $gw.namespace | default "envoy-gateway-system" }}
+  listeners:
+    {{- range $i, $host := .hosts }}
+    - name: https-{{ $i }}
+      hostname: {{ $host | quote }}
+      port: {{ $cfg.port | default 443 }}
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: {{ $cfg.tlsSecretName | default $.defaultSecret }}
+      allowedRoutes:
+        namespaces:
+          from: Same
+    {{- end }}
+{{- end -}}

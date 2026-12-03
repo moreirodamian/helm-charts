@@ -76,6 +76,11 @@ helm install my-app generic-app -f values.yaml
 | `ingress.tls` | TLS configuration | `[]` |
 | `customServices` | Additional custom Service resources | `[]` |
 | `customIngress` | Additional custom Ingress resources | `[]` |
+| `httpRoute.listenerSet.enabled` | Own HTTPS listener per host through a ListenerSet attached to the Gateway (needs `allowedListeners` on the Gateway) | `false` |
+| `httpRoute.listenerSet.tlsSecretName` | Certificate secret for the listeners | `<name>-tls` |
+| `httpRoute.listenerSet.clusterIssuer` | cert-manager ClusterIssuer annotation on the ListenerSet (leave empty while an Ingress still manages the same secret) | `""` |
+| `httpRoute.sessionPersistence` | Gateway API sticky sessions on every rule | `{}` |
+| `customHttpRoutes` | Gateway API replacement for `customIngress`: own hosts, ListenerSet, external `Backend` (TLS + SNI + Host) and per-path rules (redirect, regex rewrite, response headers) | `[]` |
 
 ### Autoscaling and Availability
 

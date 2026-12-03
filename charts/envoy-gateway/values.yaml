@@ -70,6 +70,8 @@ gatewayClass:
 #           mode: Terminate
 #           certificateRefs: [{name: wildcard-example-com}]
 #         allowedRoutes: {namespaces: {from: All}}
+#     allowedListeners:             # let apps attach ListenerSets (own hostnames + certificates)
+#       namespaces: {from: All}
 #     httpsRedirect: false          # or {sectionName: http}: 301 everything on that listener to https
 #     clientTrafficPolicy: {}       # ClientTrafficPolicy spec (without targetRefs)
 #     backendTrafficPolicy: {}      # BackendTrafficPolicy spec (without targetRefs)

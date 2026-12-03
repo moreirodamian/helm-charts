@@ -91,6 +91,12 @@ spec:
       group: gateway.envoyproxy.io
       kind: EnvoyProxy
       name: {{ $name }}
+  {{- with $gw.allowedListeners }}
+  # Which namespaces may attach ListenerSets (apps bringing their own
+  # hostnames and certificates).
+  allowedListeners:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
   listeners:
     {{- required (printf "gateways.%s.listeners is required" $name) $gw.listeners | toYaml | nindent 4 }}
 
