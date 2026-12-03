@@ -21,6 +21,29 @@ ingress:
   hosts: []
   tls: []
 
+# Gateway API HTTPRoute (e.g. Envoy Gateway). Usually enabled together with
+# ingress.enabled=false; TLS is terminated on the Gateway listener.
+httpRoute:
+  enabled: false
+  labels: {}
+  annotations: {}
+  # parentRefs:
+  #   - name: public
+  #     namespace: envoy-gateway-system
+  #     sectionName: https
+  parentRefs: []
+  hostnames: []
+  # Extra filters on the main rule (RequestHeaderModifier, ...).
+  filters: []
+  # timeouts: {request: 300s}
+  timeouts: {}
+  # Host redirects, one HTTPRoute each:
+  # - hostnames: [www.example.com, example.com.ar]
+  #   hostname: example.com
+  #   scheme: https       # default
+  #   statusCode: 301     # default
+  redirects: []
+
 autoscaling:
   enabled: true
   minReplicas: 1

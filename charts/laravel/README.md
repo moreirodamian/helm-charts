@@ -82,6 +82,11 @@ The chart deploys up to five components, each independently enabled:
 | `web-server.ingress.annotations` | Ingress annotations | nginx class, cert-manager issuer, proxy settings |
 | `web-server.ingress.hosts` | Ingress host rules | `[]` |
 | `web-server.ingress.tls` | TLS configuration | `[]` |
+| `web-server.httpRoute.enabled` | Create a Gateway API HTTPRoute (use with `ingress.enabled: false`) | `false` |
+| `web-server.httpRoute.parentRefs` | Gateway(s) to attach to (required when enabled) | `[]` |
+| `web-server.httpRoute.hostnames` | Route hostnames (wildcards allowed) | `[]` |
+| `web-server.httpRoute.filters` / `timeouts` | Extra filters and timeouts for the main rule | `[]` / `{}` |
+| `web-server.httpRoute.redirects` | Host redirects (`hostnames` -> `hostname`, 301 to https by default), one HTTPRoute each | `[]` |
 | `web-server.autoscaling.enabled` | Enable HPA | `true` |
 | `web-server.deployment.resources` | CPU/memory requests and limits | `100m/128Mi` |
 | `web-server.deployment.env` | Environment variables (e.g., FPM_HOST) | `[]` |

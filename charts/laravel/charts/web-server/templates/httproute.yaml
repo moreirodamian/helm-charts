@@ -1,0 +1,76 @@
+{{- if .Values.httpRoute.enabled }}
+{{- $fullName := include "web-server.fullname" . -}}
+{{- $namespace := .Values.global.namespace | default .Values.namespace -}}
+{{- $route := .Values.httpRoute -}}
+---
+# Gateway API route to the web-server Service (Envoy Gateway or any other
+# Gateway API implementation). Replaces the Ingress when enabled.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ $fullName }}
+  namespace: {{ $namespace }}
+  labels:
+    {{- include "web-server.labels" . | nindent 4 }}
+    {{- with $route.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  {{- with $route.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  parentRefs:
+    {{- required "httpRoute.parentRefs is required" $route.parentRefs | toYaml | nindent 4 }}
+  {{- with $route.hostnames }}
+  hostnames:
+    {{- range . }}
+    - {{ . | quote }}
+    {{- end }}
+  {{- end }}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      {{- with $route.filters }}
+      filters:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      backendRefs:
+        - name: {{ $fullName }}
+          port: {{ .Values.service.port }}
+      {{- with $route.timeouts }}
+      timeouts:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- range $i, $r := $route.redirects }}
+---
+# Host redirect (e.g. www -> apex). Exact hostnames win over the wildcard
+# hostnames of the main route, so these do not need to be excluded there.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ printf "%s-redirect-%d" $fullName $i | trunc 63 | trimSuffix "-" }}
+  namespace: {{ $namespace }}
+  labels:
+    {{- include "web-server.labels" $ | nindent 4 }}
+    {{- with $route.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  parentRefs:
+    {{- $route.parentRefs | toYaml | nindent 4 }}
+  hostnames:
+    {{- range (required "httpRoute.redirects[].hostnames is required" $r.hostnames) }}
+    - {{ . | quote }}
+    {{- end }}
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: {{ $r.scheme | default "https" }}
+            hostname: {{ required "httpRoute.redirects[].hostname is required" $r.hostname | quote }}
+            statusCode: {{ $r.statusCode | default 301 }}
+{{- end }}
+{{- end }}
