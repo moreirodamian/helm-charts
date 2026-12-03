@@ -1749,6 +1749,34 @@ entries:
     version: 4.6.0
   laravel:
   - apiVersion: v2
+    created: "2026-12-03T21:52:26.60873853Z"
+    dependencies:
+    - name: fpm
+      repository: ""
+      version: 0.1.*
+    - name: web-server
+      repository: ""
+      version: 0.1.*
+    - condition: cron.create
+      name: cron
+      repository: ""
+      version: 0.1.*
+    - condition: queue.create
+      name: queue
+      repository: ""
+      version: 0.1.*
+    - condition: sealed-secret.create
+      name: sealed-secret
+      repository: https://moreirodamian.github.io/helm-charts/
+      version: 1.0.*
+    description: A Helm chart for Kubernetes
+    digest: 435d9cae38cdc7608c650d4f19ac57b2c2f5316e21b49cf0459c62f394fac3a2
+    name: laravel
+    type: application
+    urls:
+    - https://github.com/moreirodamian/helm-charts/releases/download/laravel-2.0.8/laravel-2.0.8.tgz
+    version: 2.0.8
+  - apiVersion: v2
     created: "2026-10-25T18:04:57.218994161Z"
     dependencies:
     - name: fpm
@@ -3359,4 +3387,4 @@ entries:
     urls:
     - https://github.com/moreirodamian/helm-charts/releases/download/sealed-secrets-2.8.2/sealed-secrets-2.8.2.tgz
     version: 2.8.2
-generated: "2026-12-03T20:04:42.662869145Z"
+generated: "2026-12-03T21:52:26.606636028Z"
