@@ -68,6 +68,19 @@ spec:
           {{- range $k, $v := $lb.annotations }}
           {{ $k }}: {{ $v | quote }}
           {{- end }}
+        {{- with $gw.nodePorts }}
+        # Fixed nodePorts (service port -> nodePort), for a load balancer that
+        # is managed outside Kubernetes (e.g. by Terraform) and forwards to them.
+        patch:
+          type: StrategicMerge
+          value:
+            spec:
+              ports:
+                {{- range $port, $nodePort := . }}
+                - port: {{ $port }}
+                  nodePort: {{ $nodePort }}
+                {{- end }}
+        {{- end }}
   {{- with $gw.envoyProxySpec }}
   {{- toYaml . | nindent 2 }}
   {{- end }}

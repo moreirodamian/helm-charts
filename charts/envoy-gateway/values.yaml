@@ -50,7 +50,8 @@ gatewayClass:
 #     pdb:
 #       minAvailable: 1
 #     pod: {}                       # EnvoyProxy kubernetes.envoyDeployment.pod (affinity, tolerations, ...)
-#     serviceType: LoadBalancer     # ClusterIP = Gateway without a DO LB (e.g. staged until it adopts one)
+#     serviceType: LoadBalancer     # ClusterIP = no DO LB (staged); NodePort = LB managed outside k8s (Terraform)
+#     nodePorts: {}                 # pin nodePorts {servicePort: nodePort}, e.g. {80: 30080, 443: 30443}
 #     loadBalancer:
 #       name: my-cluster-gw.example.com      # DO LB name
 #       hostname: my-cluster-gw.example.com  # DO LB hostname (PROXY protocol / hairpin)
