@@ -1046,6 +1046,21 @@ entries:
   envoy-gateway:
   - apiVersion: v2
     appVersion: v1.10.0
+    created: "2026-12-04T00:28:53.515327433Z"
+    dependencies:
+    - name: gateway-helm
+      repository: oci://docker.io/envoyproxy
+      version: 1.10.0
+    description: Envoy Gateway (Gateway API ingress) with vendored CRDs, Gateways,
+      DO load balancers, cert-manager certificates and global traffic policies
+    digest: 126b2c1a6f9cb5f03a8a580bacafc5b11267cfa53e81322f3da8a4494f04eb09
+    name: envoy-gateway
+    type: application
+    urls:
+    - https://github.com/moreirodamian/helm-charts/releases/download/envoy-gateway-1.2.0/envoy-gateway-1.2.0.tgz
+    version: 1.2.0
+  - apiVersion: v2
+    appVersion: v1.10.0
     created: "2026-12-03T20:04:42.690169467Z"
     dependencies:
     - name: gateway-helm
@@ -3387,4 +3402,4 @@ entries:
     urls:
     - https://github.com/moreirodamian/helm-charts/releases/download/sealed-secrets-2.8.2/sealed-secrets-2.8.2.tgz
     version: 2.8.2
-generated: "2026-12-03T21:52:26.606636028Z"
+generated: "2026-12-04T00:28:53.488549372Z"
