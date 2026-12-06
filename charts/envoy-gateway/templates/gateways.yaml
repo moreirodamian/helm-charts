@@ -48,7 +48,10 @@ spec:
       {{- $svcType := $gw.serviceType | default "LoadBalancer" }}
       envoyService:
         type: {{ $svcType }}
-        {{- if eq $svcType "LoadBalancer" }}
+        {{- if ne $svcType "ClusterIP" }}
+        # Always explicit: Envoy Gateway defaults to Local, which drops traffic
+        # on every node without an Envoy pod (the DO LB health check is
+        # kube-proxy's, so those nodes stay in rotation).
         externalTrafficPolicy: {{ $lb.externalTrafficPolicy | default "Cluster" }}
         {{- end }}
         {{- if or $lb.name $lb.hostname $lb.type $lb.id $lb.annotations }}
