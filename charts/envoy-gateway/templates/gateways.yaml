@@ -51,6 +51,7 @@ spec:
         {{- if eq $svcType "LoadBalancer" }}
         externalTrafficPolicy: {{ $lb.externalTrafficPolicy | default "Cluster" }}
         {{- end }}
+        {{- if or $lb.name $lb.hostname $lb.type $lb.id $lb.annotations }}
         annotations:
           {{- if $lb.name }}
           service.beta.kubernetes.io/do-loadbalancer-name: {{ $lb.name | quote }}
@@ -68,6 +69,7 @@ spec:
           {{- range $k, $v := $lb.annotations }}
           {{ $k }}: {{ $v | quote }}
           {{- end }}
+        {{- end }}
         {{- with $gw.nodePorts }}
         # Fixed nodePorts (service port -> nodePort), for a load balancer that
         # is managed outside Kubernetes (e.g. by Terraform) and forwards to them.
