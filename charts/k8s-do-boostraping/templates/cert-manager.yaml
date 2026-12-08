@@ -15,7 +15,7 @@ spec:
   {{ end }}
   source:
     repoURL: 'https://moreirodamian.github.io/helm-charts/'
-    targetRevision: 1.20.4
+    targetRevision: 1.20.5
     helm:
       valueFiles:
         - values.yaml
@@ -47,6 +47,27 @@ spec:
           value: ControllerConfiguration
         - name: cert-manager.config.enableGatewayAPI
           value: "true"
+      {{- if .Values.apps.certManager.gatewayListenerSets }}
+        # Issue certificates for ListenerSet listeners (cert-manager.io/* annotations
+        # on the ListenerSet), alpha in cert-manager 1.20.
+        - name: cert-manager.extraArgs[0]
+          value: --enable-gateway-api-listenerset
+        - name: cert-manager.extraArgs[1]
+          value: --feature-gates=ListenerSets=true
+      {{- end }}
+      {{- end }}
+      {{- with .Values.apps.certManager.http01Gateway }}
+      {{- if .name }}
+        # letsencrypt-prod / zerossl-prod solve HTTP-01 through this Gateway.
+        - name: cert-manager-issuer.http01.gateway.name
+          value: {{ .name }}
+        - name: cert-manager-issuer.http01.gateway.namespace
+          value: {{ .namespace | default "envoy-gateway-system" }}
+        {{- with .sectionName }}
+        - name: cert-manager-issuer.http01.gateway.sectionName
+          value: {{ . }}
+        {{- end }}
+      {{- end }}
       {{- end }}
       {{- if and .Values.apps.certManager.zerossl .Values.apps.certManager.zerossl.enabled .Values.apps.certManager.zerossl.eabKeyId .Values.apps.certManager.zerossl.eabHmacKeyEncrypted }}
         - name: cert-manager-issuer.zerossl.enabled
