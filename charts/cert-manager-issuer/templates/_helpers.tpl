@@ -60,3 +60,24 @@ Create the name of the service account to use
 {{- default "default" .Values.serviceAccount.name }}
 {{- end }}
 {{- end }}
+{{/*
+HTTP-01 solver: through a Gateway API Gateway (gatewayHTTPRoute) when
+http01.gateway.name is set, otherwise through the nginx Ingress class.
+*/}}
+{{- define "cert-manager-issuer.http01" -}}
+{{- $gw := .Values.http01.gateway | default dict -}}
+- http01:
+{{- if $gw.name }}
+    gatewayHTTPRoute:
+      parentRefs:
+        - kind: Gateway
+          name: {{ $gw.name }}
+          namespace: {{ $gw.namespace | default "envoy-gateway-system" }}
+          {{- with $gw.sectionName }}
+          sectionName: {{ . }}
+          {{- end }}
+{{- else }}
+    ingress:
+      class: {{ .Values.http01.ingressClass | default "nginx" }}
+{{- end }}
+{{- end -}}

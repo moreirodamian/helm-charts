@@ -10,6 +10,4 @@ spec:
     privateKeySecretRef:
       name: letsencrypt-prod
     solvers:
-      - http01:
-          ingress:
-            class: nginx
+      {{- include "cert-manager-issuer.http01" . | nindent 6 }}

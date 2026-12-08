@@ -1,3 +1,12 @@
+# HTTP-01 solver for letsencrypt-prod / zerossl-prod.
+http01:
+  ingressClass: nginx
+  # Set gateway.name to solve through a Gateway API Gateway instead
+  # (cert-manager must run with Gateway API support enabled).
+  gateway: {}
+  #   name: shared
+  #   namespace: envoy-gateway-system
+  #   sectionName: http
 email: moreirodamian+letsencrypt@gmail.com
 zerossl:
   enabled: false
