@@ -28,7 +28,10 @@ Exact > RegularExpression > longest PathPrefix; keep regexes disjoint):
 {{- $headers := $route.headers | default dict -}}
 {{- if $ls.enabled }}
 {{- $parentRefs = append $parentRefs (dict "group" "gateway.networking.k8s.io" "kind" "ListenerSet" "name" $fullName) -}}
-{{- include "generic-app.listenerSet" (dict "root" $ "name" $fullName "hosts" $route.hosts "config" $ls "defaultSecret" (printf "custom-%s" $route.name)) }}
+{{/* no left trim: the helper starts with "---", which must begin its own line
+     (with {{- it was glued to the previous route's last line, merging the two
+     documents and losing that HTTPRoute) */}}
+{{ include "generic-app.listenerSet" (dict "root" $ "name" $fullName "hosts" $route.hosts "config" $ls "defaultSecret" (printf "custom-%s" $route.name)) }}
 {{- end }}
 {{- if $external }}
 ---
